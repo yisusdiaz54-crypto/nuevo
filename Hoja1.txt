@@ -1,2 +1,121 @@
-hola buenas 
-nuevo codigo
+Sub InsertarDeudaSQL()
+
+    Dim conexion As ADODB.Connection
+    Dim comando As ADODB.Command
+    Dim cadenaConexion As String
+    Dim tblIngresos As ListObject
+    Dim tblGastos As ListObject
+    
+    'TABLAS
+    Set Tbfijos = Sheets("Insertar Gastos TC").ListObjects("FIJOS")
+    Set TbMeses = Sheets("Insertar Gastos TC").ListObjects("MESES")
+    
+    
+    Set conexion = New ADODB.Connection
+    
+    cadenaConexion = "Provider=SQLOLEDB;" & _
+                     "Data Source=.\SQLEXPRESS;" & _
+                     "Initial Catalog=FinanzasPersonales;" & _
+                     "Integrated Security=SSPI;"
+                     
+    conexion.Open cadenaConexion
+    
+    Set comando = New ADODB.Command
+    Set comando.ActiveConnection = conexion
+    comando.CommandType = adCmdText
+    
+    comando.CommandText = "INSERT INTO Deudas (ACREADOR, Concepto, MontoInicial, FechaInicio, TIPODEUDA, NUMERODECUOTAS) VALUES (?, ?, ?, ?, ?, ?)"
+    
+    comando.Parameters.Append comando.CreateParameter(, adVarChar, adParamInput, 150, Range("A4").Value)
+    comando.Parameters.Append comando.CreateParameter(, adVarChar, adParamInput, 255, Range("B4").Value)
+    comando.Parameters.Append comando.CreateParameter(, adCurrency, adParamInput, , Range("C4").Value)
+    comando.Parameters.Append comando.CreateParameter(, adDate, adParamInput, , Range("E4").Value)
+    comando.Parameters.Append comando.CreateParameter(, adVarChar, adParamInput, 30, Range("F4").Value)
+    comando.Parameters.Append comando.CreateParameter(, adVarChar, adParamInput, 30, Range("G4").Value)
+    
+    comando.Execute
+    
+    conexion.Close
+    
+    ' MsgBox "Deuda registrada correctamente"
+    
+    Range("A4:C4").ClearContents
+    Range("E4:G4").ClearContents
+    Range("A4").Select
+
+    Dim cn As Object
+    Dim rs As Object
+    
+    Set cn = CreateObject("ADODB.Connection")
+    Set rs = CreateObject("ADODB.Recordset")
+    Set rs1 = CreateObject("ADODB.Recordset")
+    
+    ' Conexión a SQL Server Express
+    cn.Open "Provider=SQLOLEDB;Data Source=.\SQLEXPRESS;Initial Catalog=FinanzasPersonales;Integrated Security=SSPI;"
+    
+    ' Consulta
+    rs.Open "SELECT ACREADOR,Concepto,MontoInicial,FechaInicio FROM Deudas WHERE ESTADO= 'ACTIVA' AND TIPODEUDA='Unica'", cn
+    rs1.Open "SELECT ACREADOR,Concepto,NUMERODECUOTAS,(select COUNT(IDPAGO)from pagosdeuda PD WHERE PD.IDDEUDA=D.IDDEUDA GROUP BY IDDEUDA) AS MESES,FechaInicio,MontoInicial FROM Deudas D WHERE ESTADO= 'ACTIVA' AND TIPODEUDA='Meses'", cn
+    
+       'Limpiar datos anteriores
+    If Not Tbfijos.DataBodyRange Is Nothing Then
+        Tbfijos.DataBodyRange.Delete
+    End If
+    If Not TbMeses.DataBodyRange Is Nothing Then
+    TbMeses.DataBodyRange.Delete
+    End If
+    'Insertar ingresos
+    Tbfijos.Range.Cells(2, 1).CopyFromRecordset rs
+
+    'Insertar gastos
+    TbMeses.Range.Cells(2, 1).CopyFromRecordset rs1
+    
+    rs.Close
+    rs1.Close
+    cn.Close
+    
+    MsgBox "Datos cargados correctamente"
+    
+
+End Sub
+    
+    
+  Sub BuscarActivos()
+    Dim cn As Object
+    Dim rs As Object
+    
+    Set cn = CreateObject("ADODB.Connection")
+    Set rs = CreateObject("ADODB.Recordset")
+    Set rs1 = CreateObject("ADODB.Recordset")
+    
+     'TABLAS
+    Set Tbfijos = Sheets("Insertar Gastos TC").ListObjects("FIJOS")
+    Set TbMeses = Sheets("Insertar Gastos TC").ListObjects("MESES")
+    
+    ' Conexión a SQL Server Express
+    cn.Open "Provider=SQLOLEDB;Data Source=.\SQLEXPRESS;Initial Catalog=FinanzasPersonales;Integrated Security=SSPI;"
+    
+    ' Consulta
+    rs.Open "SELECT IDDEUDA,ACREADOR,Concepto,MontoInicial,FechaInicio FROM Deudas WHERE ESTADO= 'ACTIVA' AND TIPODEUDA='Unica'", cn
+    rs1.Open "SELECT IDDEUDA,ACREADOR,Concepto,NUMERODECUOTAS,(select COUNT(IDPAGO)from pagosdeuda PD WHERE PD.IDDEUDA=D.IDDEUDA GROUP BY IDDEUDA) AS MESES,FechaInicio,MontoInicial FROM Deudas D WHERE ESTADO= 'ACTIVA' AND TIPODEUDA='Meses'", cn
+    
+      'Limpiar datos anteriores
+    If Not Tbfijos.DataBodyRange Is Nothing Then
+        Tbfijos.DataBodyRange.Delete
+    End If
+    If Not TbMeses.DataBodyRange Is Nothing Then
+    TbMeses.DataBodyRange.Delete
+    End If
+    'Insertar ingresos
+    Tbfijos.Range.Cells(2, 1).CopyFromRecordset rs
+
+    'Insertar gastos
+    TbMeses.Range.Cells(2, 1).CopyFromRecordset rs1
+    
+    rs.Close
+    rs1.Close
+    cn.Close
+    
+    MsgBox "Datos cargados correctamente"
+
+End Sub
